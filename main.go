@@ -426,6 +426,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.textinput.Value() != m.prevTextInput {
 		m.prevTextInput = m.textinput.Value()
 		m.filter()
+		m.sort = m.textinput.Value() != ""
 	}
 	return m, cmd
 }
