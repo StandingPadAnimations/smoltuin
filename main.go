@@ -614,6 +614,28 @@ __smoltuin_search() {
 bind -x '"\C-r": __smoltuin_search'
 `
 
+func writeInit() {
+	xdgCache := os.Getenv("XDG_CACHE_HOME")
+	if xdgCache == "" {
+		xdgCache = os.Getenv("HOME") + "/.cache" + "/smoltuin"
+	}
+	if _, err := os.Stat(xdgCache); err != nil {
+		if err := os.MkdirAll(xdgCache, 0755); err != nil {
+			fmt.Fprintln(os.Stderr, "failed to create cache directory", err)
+		}
+	}
+	initPath := xdgCache + "/smoltuin.init"
+	if _, err := os.Stat(initPath); err != nil {
+		if err := os.WriteFile(initPath, []byte(initScript), 0644); err != nil {
+			fmt.Fprintln(os.Stderr, "failed to write init script", err)
+			os.Exit(1)
+		}
+		fmt.Println("init script written to", initPath)
+	} else {
+		fmt.Println("init script already exists at", initPath)
+	}
+}
+
 func main() {
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "usage: smoltuin <init|add|search|list|import>")
@@ -623,6 +645,8 @@ func main() {
 	switch os.Args[1] {
 	case "init":
 		fmt.Print(initScript)
+	case "write-init":
+		writeInit()
 	case "add":
 		add(os.Args[2:])
 	case "search":
