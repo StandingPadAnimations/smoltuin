@@ -460,9 +460,13 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.textinput, cmd = m.textinput.Update(msg)
 	if m.textinput.Value() != m.prevTextInput {
+		prevEmpty := strings.TrimSpace(m.prevTextInput) == ""
+		nowEmpty := strings.TrimSpace(m.textinput.Value()) == ""
 		m.prevTextInput = m.textinput.Value()
+		if prevEmpty != nowEmpty && !nowEmpty {
+			m.sort = true
+		}
 		m.filter()
-		m.sort = m.textinput.Value() != ""
 	}
 	return m, cmd
 }
