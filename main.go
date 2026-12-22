@@ -166,12 +166,12 @@ type candidateSlice []candidate
 func (cs candidateSlice) String(i int) string { return cs[i].cmd }
 func (cs candidateSlice) Len() int            { return len(cs) }
 
-func (m *model) reloadCanidates() {
+func (m *model) reloadCandidates() {
 	rows, err := m.loadRows()
 	if err != nil {
 		return
 	}
-	m.allCanidates = rows
+	m.allCandidates = rows
 	m.filter()
 }
 
@@ -311,7 +311,7 @@ func search(args []string) {
 		sort:       *flagSort,
 		cwd:        !*flagNoCwd,
 		showFailed: !*flagNoExitFail}
-	m.reloadCanidates()
+	m.reloadCandidates()
 
 	p := tea.NewProgram(m, tea.WithOutput(os.Stderr))
 	res, err := p.Run()
@@ -361,7 +361,7 @@ const maxRows = 15
 type model struct {
 	db            *sql.DB
 	selected      string
-	allCanidates  candidateSlice
+	allCandidates candidateSlice
 	filtered      candidateSlice
 	textinput     textinput.Model
 	prevTextInput string
@@ -374,17 +374,17 @@ type model struct {
 func (m *model) filter() {
 	q := m.textinput.Value()
 	if strings.TrimSpace(q) == "" {
-		m.filtered = m.allCanidates
+		m.filtered = m.allCandidates
 	} else {
 		var matches fuzzy.Matches
 		if m.sort {
-			matches = fuzzy.FindFrom(q, candidateSlice(m.allCanidates))
+			matches = fuzzy.FindFrom(q, candidateSlice(m.allCandidates))
 		} else {
-			matches = fuzzy.FindFromNoSort(q, candidateSlice(m.allCanidates))
+			matches = fuzzy.FindFromNoSort(q, candidateSlice(m.allCandidates))
 		}
 		out := make([]candidate, len(matches))
 		for i, mt := range matches {
-			out[i] = m.allCanidates[mt.Index]
+			out[i] = m.allCandidates[mt.Index]
 		}
 		m.filtered = out
 	}
@@ -432,11 +432,11 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		case "ctrl+a":
 			m.showFailed = !m.showFailed
-			m.reloadCanidates()
+			m.reloadCandidates()
 			return m, nil
 		case "ctrl+r":
 			m.cwd = !m.cwd
-			m.reloadCanidates()
+			m.reloadCandidates()
 			return m, nil
 		case "tab":
 			fallthrough
