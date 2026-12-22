@@ -29,11 +29,24 @@ var (
 )
 
 func init() {
-	styleCursorBlue = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("4"))
-	styleCursorPink = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("5"))
-	styleCursorWhite = lipgloss.NewStyle().Foreground(lipgloss.Color("7"))
-	styleDim = lipgloss.NewStyle().Faint(true)
-	styleFail = lipgloss.NewStyle().Foreground(lipgloss.Color("1")).Faint(true)
+	styleCursorBlue = lipgloss.
+		NewStyle().
+		Bold(true).
+		Foreground(lipgloss.Color("4"))
+	styleCursorPink = lipgloss.
+		NewStyle().
+		Bold(true).
+		Foreground(lipgloss.Color("5"))
+	styleCursorWhite = lipgloss.
+		NewStyle().
+		Foreground(lipgloss.Color("7"))
+	styleDim = lipgloss.
+		NewStyle().
+		Faint(true)
+	styleFail = lipgloss.
+		NewStyle().
+		Foreground(lipgloss.Color("1")).
+		Faint(true)
 }
 
 func dbDir() string {
@@ -41,7 +54,9 @@ func dbDir() string {
 	if dir == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "smoltuin: cannot find home directory: %v\n", err)
+			fmt.Fprintf(os.Stderr,
+				"smoltuin: cannot find home directory: %v\n",
+				err)
 			os.Exit(1)
 		}
 		dir = filepath.Join(home, ".local", "share")
@@ -59,7 +74,10 @@ func open(path string) (*sql.DB, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, err
 	}
-	dsn := fmt.Sprintf("file:%s?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)",
+	dsn := fmt.Sprintf("file:%s"+
+		"?_pragma=busy_timeout(5000)"+
+		"&_pragma=journal_mode(WAL)"+
+		"&_pragma=synchronous(NORMAL)",
 		filepath.ToSlash(path))
 
 	db, err := sql.Open("sqlite", dsn)
@@ -85,7 +103,8 @@ func open(path string) (*sql.DB, error) {
 			);
 
 			DROP INDEX IF EXISTS history_ts_cmd;
-			CREATE INDEX IF NOT EXISTS history_ts_id ON history(ts DESC, id DESC);
+			CREATE INDEX IF NOT EXISTS history_ts_id ON history(ts DESC,
+				id DESC);
 			PRAGMA user_version = 1;
 		`); err != nil {
 			_ = db.Close()
@@ -120,8 +139,11 @@ func open(path string) (*sql.DB, error) {
 			DROP TABLE IF EXISTS history;
 			ALTER TABLE history_new RENAME TO history;
 
-			CREATE INDEX IF NOT EXISTS history_ts_id ON history(ts DESC, id DESC);
-			CREATE INDEX IF NOT EXISTS history_cwd_ts_id ON history(cwd, ts DESC, id DESC);
+			CREATE INDEX IF NOT EXISTS history_ts_id ON history(ts DESC,
+				id DESC);
+			CREATE INDEX IF NOT EXISTS history_cwd_ts_id ON history(cwd,
+				ts DESC, 
+				id DESC);
 
 			PRAGMA user_version = 2;
 			COMMIT;
@@ -206,7 +228,9 @@ func (m *model) loadRows() ([]candidate, error) {
 func add(args []string) {
 	fs := flag.NewFlagSet("add", flag.ExitOnError)
 	exit := fs.Int("exit", 0, "exit code of the command")
-	cmdFlag := fs.String("cmd", "", "command to record (alternative to positional args)")
+	cmdFlag := fs.String("cmd",
+		"",
+		"command to record (alternative to positional args)")
 	_ = fs.Parse(args)
 
 	cmd := *cmdFlag
@@ -256,7 +280,9 @@ func search(args []string) {
 	{
 		s := os.Getenv("SMOLTUIN_NO_EXIT_FAIL")
 		b, _ := strconv.ParseBool(s)
-		flagNoExitFail = fs.Bool("no-exit-fail", b, "do not show commands that failed when exiting")
+		flagNoExitFail = fs.Bool("no-exit-fail",
+			b,
+			"do not show commands that failed when exiting")
 	}
 
 	_ = fs.Parse(args)
@@ -280,7 +306,11 @@ func search(args []string) {
 	ti.CursorEnd()
 	ti.Focus()
 
-	m := &model{textinput: ti, db: db, sort: *flagSort, cwd: !*flagNoCwd, showFailed: !*flagNoExitFail}
+	m := &model{textinput: ti,
+		db:         db,
+		sort:       *flagSort,
+		cwd:        !*flagNoCwd,
+		showFailed: !*flagNoExitFail}
 	m.reloadCanidates()
 
 	p := tea.NewProgram(m, tea.WithOutput(os.Stderr))
@@ -302,7 +332,8 @@ func list(_ []string) {
 	}
 	defer func() { _ = db.Close() }()
 
-	rows, err := db.Query(`select ts, exit, cmd from history order by ts desc, id desc limit 50`)
+	rows, err := db.Query(`select ts, exit, cmd from history ` +
+		`order by ts desc, id desc limit 50`)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "smoltuin:", err)
 		os.Exit(1)
@@ -317,7 +348,10 @@ func list(_ []string) {
 		var exit int
 		var cmd string
 		if err := rows.Scan(&ts, &exit, &cmd); err == nil {
-			fmt.Printf("%s\t%d\t%s\n", time.Unix(ts, 0).Format("2006-01-02 15:04"), exit, cmd)
+			fmt.Printf("%s\t%d\t%s\n",
+				time.Unix(ts, 0).Format("2006-01-02 15:04"),
+				exit,
+				cmd)
 		}
 	}
 }
@@ -362,23 +396,26 @@ func shortRelTime(t time.Time) string {
 	if t.Unix() == 0 {
 		return "never"
 	}
-	return humanize.CustomRelTime(t, time.Now(), "", "", []humanize.RelTimeMagnitude{
-		{D: time.Second, Format: "now", DivBy: time.Second},
-		{D: 2 * time.Second, Format: "1s", DivBy: 1},
-		{D: time.Minute, Format: "%ds", DivBy: time.Second},
-		{D: 2 * time.Minute, Format: "1m", DivBy: 1},
-		{D: time.Hour, Format: "%dm", DivBy: time.Minute},
-		{D: 2 * time.Hour, Format: "1hr", DivBy: 1},
-		{D: humanize.Day, Format: "%dhrs", DivBy: time.Hour},
-		{D: 2 * humanize.Day, Format: "1d", DivBy: 1},
-		{D: 20 * humanize.Day, Format: "%dd", DivBy: humanize.Day},
-		{D: 8 * humanize.Week, Format: "%dw", DivBy: humanize.Week},
-		{D: humanize.Year, Format: "%dmo", DivBy: humanize.Month},
-		{D: 18 * humanize.Month, Format: "1y", DivBy: 1},
-		{D: 2 * humanize.Year, Format: "2y", DivBy: 1},
-		{D: humanize.LongTime, Format: "%dy", DivBy: humanize.Year},
-		{D: math.MaxInt64, Format: "a long while ago", DivBy: 1},
-	})
+	return humanize.CustomRelTime(t,
+		time.Now(),
+		"", "",
+		[]humanize.RelTimeMagnitude{
+			{D: time.Second, Format: "now", DivBy: time.Second},
+			{D: 2 * time.Second, Format: "1s", DivBy: 1},
+			{D: time.Minute, Format: "%ds", DivBy: time.Second},
+			{D: 2 * time.Minute, Format: "1m", DivBy: 1},
+			{D: time.Hour, Format: "%dm", DivBy: time.Minute},
+			{D: 2 * time.Hour, Format: "1hr", DivBy: 1},
+			{D: humanize.Day, Format: "%dhrs", DivBy: time.Hour},
+			{D: 2 * humanize.Day, Format: "1d", DivBy: 1},
+			{D: 20 * humanize.Day, Format: "%dd", DivBy: humanize.Day},
+			{D: 8 * humanize.Week, Format: "%dw", DivBy: humanize.Week},
+			{D: humanize.Year, Format: "%dmo", DivBy: humanize.Month},
+			{D: 18 * humanize.Month, Format: "1y", DivBy: 1},
+			{D: 2 * humanize.Year, Format: "2y", DivBy: 1},
+			{D: humanize.LongTime, Format: "%dy", DivBy: humanize.Year},
+			{D: math.MaxInt64, Format: "a long while ago", DivBy: 1},
+		})
 }
 
 func (m *model) Init() tea.Cmd { return textinput.Blink }
@@ -495,7 +532,13 @@ func (m *model) View() tea.View {
 		showFailed = "hide failed"
 	}
 	b.WriteString(styleDim.Render(fmt.Sprintf(
-		"  %d matches • ↑/↓ move • ↵ /tab ok • esc quit • c-r %s • s-tab %s • c-a %s",
+		"  %d matches "+
+			"• ↑/↓ move "+
+			"• ↵ /tab ok "+
+			"• esc quit "+
+			"• c-r %s "+
+			"• s-tab %s "+
+			"• c-a %s",
 		len(m.filtered), filterBy, sortBy, showFailed,
 	)))
 	v := tea.NewView(b.String())
@@ -511,7 +554,9 @@ func defaultAtuinPath() string {
 	if dir == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "smoltuin: cannot find home directory: %v\n", err)
+			fmt.Fprintf(os.Stderr,
+				"smoltuin: cannot find home directory: %v\n",
+				err)
 			os.Exit(1)
 		}
 		dir = filepath.Join(home, ".local", "share")
@@ -529,7 +574,10 @@ func importAtuin(args []string) {
 	}
 
 	if _, err := os.Stat(src); err != nil {
-		fmt.Fprintf(os.Stderr, "smoltuin: cannot find atuin db at %s: %v\n", src, err)
+		fmt.Fprintf(os.Stderr,
+			"smoltuin: cannot find atuin db at %s: %v\n",
+			src,
+			err)
 		os.Exit(1)
 	}
 
@@ -576,7 +624,11 @@ func importAtuin(args []string) {
 	affected, _ := res.RowsAffected()
 	var total int
 	_ = db.QueryRow(`SELECT COUNT(*) FROM history`).Scan(&total)
-	fmt.Fprintf(os.Stderr, "smoltuin: imported %d records from %s (%d unique commands in db)\n", affected, src, total)
+	fmt.Fprintf(os.Stderr,
+		"smoltuin: imported %d records from %s (%d unique commands in db)\n",
+		affected,
+		src,
+		total)
 }
 
 const initScript = `
@@ -588,10 +640,14 @@ __smoltuin_record() {
   entry=$(HISTTIMEFORMAT='' builtin history 1)
   id=${entry#"${entry%%[![:space:]]*}"}
   id=${id%%[[:space:]]*}
-  cmd=$(printf '%s\n' "$entry" | sed '1 s/^[[:space:]]*[0-9]\{1,\}[[:space:]]*//')
+  cmd=$(printf '%s\n' "$entry" |
+    sed '1 s/^[[:space:]]*[0-9]\{1,\}[[:space:]]*//')
 
-  # Record if either the history number changed OR the user re-executed the command
-  if [ -n "$cmd" ] && { [ "$id" != "$__smoltuin_last_hist" ] || [ "$cmd" != "$__smoltuin_last_cmd" ]; }; then
+  # Record if either the history number changed OR the user re-executed
+  # the command
+  if [ -n "$cmd" ] &&
+    { [ "$id" != "$__smoltuin_last_hist" ] ||
+      [ "$cmd" != "$__smoltuin_last_cmd" ]; }; then
     (smoltuin add --exit "$exit" --cmd "$cmd" &) >/dev/null 2>&1
   fi
   __smoltuin_last_hist="$id"
