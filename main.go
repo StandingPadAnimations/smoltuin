@@ -268,7 +268,7 @@ func search(args []string) {
 	{
 		s := os.Getenv("SMOLTUIN_SORT")
 		b, _ := strconv.ParseBool(s)
-		flagSort = fs.Bool("no-sort", b, "sort by score")
+		flagSort = fs.Bool("sort", b, "sort by score")
 	}
 	var flagNoCwd *bool
 	{
