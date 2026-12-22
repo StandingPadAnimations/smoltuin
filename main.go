@@ -671,13 +671,14 @@ bind -x '"\C-r": __smoltuin_search'
 `
 
 func writeInit() {
-	xdgCache := os.Getenv("XDG_CACHE_HOME")
+	xdgCache := filepath.Join(os.Getenv("XDG_CACHE_HOME"), "smoltuin")
 	if xdgCache == "" {
-		xdgCache = os.Getenv("HOME") + "/.cache" + "/smoltuin"
+		xdgCache = filepath.Join(os.Getenv("HOME"), ".cache", "smoltuin")
 	}
 	if _, err := os.Stat(xdgCache); err != nil {
 		if err := os.MkdirAll(xdgCache, 0755); err != nil {
 			fmt.Fprintln(os.Stderr, "failed to create cache directory", err)
+			os.Exit(1)
 		}
 	}
 	initPath := xdgCache + "/smoltuin.init"
