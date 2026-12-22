@@ -24,7 +24,6 @@ var (
 	styleCursorPink  lipgloss.Style
 	styleCursorWhite lipgloss.Style
 	styleDim         lipgloss.Style
-	styleSuccess     lipgloss.Style
 	styleFail        lipgloss.Style
 )
 
