@@ -186,10 +186,15 @@ func (m *model) loadRows() ([]candidate, error) {
 
 	if m.cwd {
 		if currentCwd, err := os.Getwd(); err == nil {
-			query = `SELECT cmd, ts, exit FROM history
-			         WHERE cwd = ?` + exitFilter + `
-			         ORDER BY ts DESC, id DESC
-			         LIMIT 10000`
+			query = `SELECT cmd, ts, exit FROM (
+				SELECT cmd, ts, exit,
+				ROW_NUMBER() OVER (PARTITION BY cmd ORDER BY ts DESC, id DESC) AS rn
+				FROM history
+				WHERE 1=1` + exitFilter + `
+			)
+			WHERE rn = 1
+			ORDER BY ts DESC
+			LIMIT 10000`
 			args = append(args, currentCwd)
 		}
 	}
